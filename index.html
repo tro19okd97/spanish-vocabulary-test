@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>スペイン語ツアー語学アドベンチャー</title>
+<style>
+  :root {
+    --bg-dark: #0a0a0d;
+    --bg-mid: #0f0a1a;
+    --card-bg: rgba(20,10,30,0.85);
+    --accent: #c0392b;
+    --accent2: #e74c3c;
+    --gold: #f39c12;
+    --purple: #8e44ad;
+    --text: #f5e6ff;
+    --text-dim: rgba(245,230,255,0.6);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text);
+    min-height: 100vh;
+    background-image: radial-gradient(ellipse at top, #1a0a2a 0%, #0a0a0d 70%);
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* TITLE */
+  #title-screen { min-height:100vh; display:none; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px; text-align:center; }
+  #title-screen.active { display:flex; }
+  .title-char { margin-bottom:16px; filter:drop-shadow(0 0 24px rgba(192,57,43,0.6)); }
+  .title-main { font-size:38px; font-weight:900; line-height:1.2; background:linear-gradient(135deg,#f39c12,#c0392b,#8e44ad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:8px; }
+  .title-sub { font-size:14px; color:var(--text-dim); margin-bottom:28px; letter-spacing:2px; }
+  .title-intro { background:rgba(142,68,173,0.15); border:1px solid rgba(243,156,18,0.3); border-radius:var(--radius); padding:20px; margin-bottom:28px; max-width:360px; }
+  .title-intro-name { font-size:15px; font-weight:700; color:var(--gold); margin-bottom:8px; }
+  .title-intro-text { font-size:13px; line-height:1.7; color:var(--text-dim); }
+  .btn-start { background:linear-gradient(135deg,#c0392b,#8e44ad); border:none; border-radius:50px; padding:16px 48px; font-size:18px; font-weight:700; color:white; cursor:pointer; box-shadow:0 4px 20px rgba(192,57,43,0.5); transition:transform 0.2s; }
+  .btn-start:hover { transform:translateY(-2px); }
+
+  /* MAP */
+  #map-screen { padding:0 0 40px; }
+  .map-header { position:sticky; top:0; z-index:10; background:rgba(10,10,13,0.95); backdrop-filter:blur(12px); padding:12px 16px; display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(243,156,18,0.15); }
+  .map-char-mini { flex-shrink:0; }
+  .map-speech { flex:1; background:rgba(142,68,173,0.12); border:1px solid rgba(243,156,18,0.2); border-radius:12px; padding:10px 14px; font-size:13px; line-height:1.5; }
+  .map-score { flex-shrink:0; background:rgba(243,156,18,0.15); border:1px solid rgba(243,156,18,0.3); border-radius:50px; padding:6px 14px; font-size:13px; font-weight:700; color:var(--gold); }
+  .pop-bar-wrap { margin:12px 16px 0; background:rgba(142,68,173,0.08); border:1px solid rgba(243,156,18,0.15); border-radius:12px; padding:10px 14px; }
+  .pop-bar-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .pop-level-badge { font-size:12px; font-weight:700; background:rgba(243,156,18,0.15); border-radius:20px; padding:2px 10px; color:var(--gold); }
+  .pop-label { font-size:11px; color:var(--text-dim); }
+  .pop-bar-track { height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; }
+  .pop-bar-fill { height:100%; width:0%; background:linear-gradient(90deg,#c0392b,#f39c12,#8e44ad); border-radius:3px; transition:width 0.6s ease; }
+  .conquer-banner { margin:12px 16px 0; background:linear-gradient(135deg,rgba(243,156,18,0.2),rgba(142,68,173,0.2)); border:2px solid var(--gold); border-radius:12px; padding:12px; display:none; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:var(--gold); text-align:center; }
+  .map-title { text-align:center; font-size:20px; font-weight:700; padding:16px 16px 8px; color:var(--gold); }
+  .drill-banner { margin:8px 16px 16px; background:linear-gradient(135deg,rgba(192,57,43,0.3),rgba(142,68,173,0.3)); border:1px solid rgba(243,156,18,0.3); border-radius:var(--radius); padding:14px 20px; display:flex; align-items:center; gap:12px; cursor:pointer; transition:transform 0.2s; }
+  .drill-banner:hover { transform:translateY(-1px); }
+  .drill-banner-icon { font-size:24px; }
+  .drill-banner-text { flex:1; }
+  .drill-banner-title { font-size:16px; font-weight:700; color:var(--gold); }
+  .drill-banner-sub { font-size:12px; color:var(--text-dim); }
+  .drill-banner-arrow { font-size:20px; color:var(--gold); }
+  .locations-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:0 16px; max-width:800px; margin:0 auto; }
+  .location-card { background:var(--card-bg); border:1px solid rgba(243,156,18,0.15); border-radius:var(--radius); overflow:hidden; cursor:pointer; transition:transform 0.2s,box-shadow 0.2s; }
+  .location-card:hover:not(.locked) { transform:translateY(-3px); box-shadow:0 8px 24px rgba(142,68,173,0.3); }
+  .location-card.locked { opacity:0.5; cursor:not-allowed; }
+  .location-card.completed { border-color:rgba(243,156,18,0.5); }
+  .loc-banner { position:relative; height:100px; overflow:hidden; }
+  .loc-banner-overlay { position:absolute; inset:0; }
+  .loc-banner-emoji { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:42px; }
+  .lock-icon { position:absolute; top:8px; right:8px; font-size:20px; }
+  .complete-badge { position:absolute; top:8px; right:8px; background:var(--gold); color:#000; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .loc-info { padding:10px 12px 12px; }
+  .loc-name-es { font-size:16px; font-weight:700; }
+  .loc-name-jp { font-size:11px; color:var(--text-dim); margin-bottom:6px; }
+  .loc-tags { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; }
+  .loc-tag { background:rgba(142,68,173,0.2); border:1px solid rgba(243,156,18,0.2); border-radius:20px; padding:2px 8px; font-size:10px; color:var(--text-dim); }
+  .loc-progress { display:flex; align-items:center; gap:8px; }
+  .progress-bar { flex:1; height:4px; background:rgba(255,255,255,0.1); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,#c0392b,#f39c12); border-radius:2px; }
+  .loc-status { font-size:10px; color:var(--text-dim); white-space:nowrap; }
+
+  /* LESSON */
+  #lesson-screen { min-height:100vh; }
+  .lesson-header { position:sticky; top:0; z-index:10; background:rgba(10,10,13,0.95); backdrop-filter:blur(12px); padding:12px 16px; display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(243,156,18,0.15); }
+  .btn-back { background:rgba(243,156,18,0.1); border:1px solid rgba(243,156,18,0.2); border-radius:8px; padding:6px 12px; color:var(--gold); font-size:14px; cursor:pointer; }
+  .lesson-loc-name { flex:1; font-size:15px; font-weight:700; }
+  .lesson-score-disp { background:rgba(243,156,18,0.15); border:1px solid rgba(243,156,18,0.3); border-radius:50px; padding:4px 12px; font-size:13px; color:var(--gold); }
+  .lesson-body { padding:20px 16px; max-width:600px; margin:0 auto; }
+  .step-intro { text-align:center; padding:20px 0; }
+  .step-char { margin-bottom:16px; }
+  .step-bubble { background:rgba(142,68,173,0.15); border:1px solid rgba(243,156,18,0.25); border-radius:16px; padding:16px 20px; margin-bottom:16px; font-size:14px; line-height:1.7; }
+  .step-situation { background:rgba(243,156,18,0.08); border-left:3px solid var(--gold); border-radius:8px; padding:12px 16px; font-size:13px; color:var(--text-dim); margin-bottom:16px; line-height:1.6; }
+  .vocab-card { background:rgba(142,68,173,0.1); border:1px solid rgba(243,156,18,0.2); border-radius:var(--radius); padding:20px; text-align:center; margin-bottom:16px; }
+  .vocab-es { font-size:32px; font-weight:700; color:var(--text); margin-bottom:4px; }
+  .vocab-pron { font-size:15px; color:var(--gold); margin-bottom:8px; font-style:italic; }
+  .vocab-jp { font-size:18px; color:var(--text-dim); }
+  .vocab-example { background:rgba(0,0,0,0.2); border-radius:8px; padding:10px 14px; margin-top:12px; font-size:12px; color:var(--text-dim); line-height:1.6; text-align:left; white-space:pre-line; }
+  .btn-next { width:100%; background:linear-gradient(135deg,#c0392b,#8e44ad); border:none; border-radius:50px; padding:14px; font-size:16px; font-weight:700; color:white; cursor:pointer; margin-top:8px; transition:transform 0.2s; }
+  .btn-next:hover { transform:translateY(-1px); }
+  .quiz-card { background:var(--card-bg); border:1px solid rgba(243,156,18,0.15); border-radius:var(--radius); padding:20px; }
+  .q-step-label { font-size:11px; color:var(--text-dim); margin-bottom:8px; }
+  .q-text { font-size:15px; font-weight:700; line-height:1.6; margin-bottom:16px; }
+  .choices-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .choice-btn { background:rgba(142,68,173,0.1); border:1px solid rgba(243,156,18,0.2); border-radius:10px; padding:12px 8px; font-size:13px; color:var(--text); cursor:pointer; transition:all 0.15s; text-align:center; }
+  .choice-btn:hover { background:rgba(142,68,173,0.25); }
+  .choice-btn.correct { background:rgba(39,174,96,0.25); border-color:#27ae60; color:#2ecc71; }
+  .choice-btn.wrong { background:rgba(192,57,43,0.25); border-color:#c0392b; color:#e74c3c; }
+  .feedback-box { border-radius:10px; padding:12px 14px; font-size:13px; line-height:1.6; margin-bottom:8px; display:none; }
+  .feedback-box.correct { background:rgba(39,174,96,0.15); border:1px solid #27ae60; display:block; }
+  .feedback-box.wrong { background:rgba(192,57,43,0.15); border:1px solid #c0392b; display:block; }
+  .feedback-title { font-weight:700; font-size:15px; margin-bottom:4px; }
+
+  /* RESULT */
+  #result-screen { padding:20px; text-align:center; }
+  .result-header { font-size:24px; font-weight:900; color:var(--gold); margin-bottom:8px; }
+  .result-comment { font-size:14px; color:var(--text-dim); margin-bottom:20px; line-height:1.6; }
+  .result-idol { margin:0 auto 16px; }
+  .result-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px; }
+  .stat-card { background:rgba(142,68,173,0.1); border:1px solid rgba(243,156,18,0.2); border-radius:var(--radius); padding:14px; }
+  .stat-label { font-size:11px; color:var(--text-dim); margin-bottom:4px; }
+  .stat-value { font-size:22px; font-weight:700; color:var(--gold); }
+  .btn-map { width:100%; background:linear-gradient(135deg,#c0392b,#8e44ad); border:none; border-radius:50px; padding:14px; font-size:16px; font-weight:700; color:white; cursor:pointer; margin-top:8px; }
+
+  /* DRILL */
+  #drill-select-screen { padding:20px; }
+  #drill-screen { padding:20px; }
+  .drill-header { display:flex; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid rgba(243,156,18,0.15); }
+  .drill-title { flex:1; font-size:18px; font-weight:700; }
+  .drill-score-disp { background:rgba(243,156,18,0.15); border:1px solid rgba(243,156,18,0.3); border-radius:50px; padding:4px 14px; font-size:14px; color:var(--gold); }
+  .dsel-title { font-size:22px; font-weight:700; margin-bottom:6px; }
+  .dsel-sub { font-size:13px; color:var(--text-dim); margin-bottom:20px; }
+  #category-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+  .cat-btn { background:rgba(142,68,173,0.1); border:1px solid rgba(243,156,18,0.2); border-radius:10px; padding:12px 8px; font-size:13px; color:var(--text); cursor:pointer; transition:all 0.15s; text-align:center; }
+  .cat-btn.selected { background:rgba(142,68,173,0.35); border-color:var(--gold); color:var(--gold); font-weight:700; }
+  .btn-drill-start { width:100%; background:linear-gradient(135deg,#8e44ad,#c0392b); border:none; border-radius:50px; padding:14px; font-size:16px; font-weight:700; color:white; cursor:pointer; }
+  .streak-bar { text-align:center; margin-bottom:12px; min-height:28px; }
+  .streak-chip { display:inline-block; background:linear-gradient(135deg,#c0392b,#f39c12); border-radius:20px; padding:4px 14px; font-size:13px; font-weight:700; color:white; }
+  .q-card { background:var(--card-bg); border:1px solid rgba(243,156,18,0.15); border-radius:var(--radius); padding:20px; }
+  .q-spanish { font-size:36px; font-weight:700; display:block; text-align:center; margin-bottom:6px; }
+  .q-pron-hint { font-size:13px; color:var(--gold); font-style:italic; text-align:center; display:block; margin-bottom:16px; }
+  .answer-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .ans-btn { background:rgba(142,68,173,0.1); border:1px solid rgba(243,156,18,0.2); border-radius:10px; padding:14px 8px; font-size:13px; color:var(--text); cursor:pointer; transition:all 0.15s; text-align:center; }
+  .ans-btn:hover { background:rgba(142,68,173,0.25); }
+  .ans-btn.correct { background:rgba(39,174,96,0.25); border-color:#27ae60; color:#2ecc71; }
+  .ans-btn.wrong { background:rgba(192,57,43,0.25); border-color:#c0392b; color:#e74c3c; }
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div id="title-screen" class="screen active">
+  <div class="title-char" id="title-char"></div>
+  <div class="title-main">スペイン語ツアー<br>語学アドベンチャー</div>
+  <div class="title-sub">España · Latinoamérica · 語学の旅</div>
+  <div class="title-intro">
+    <div class="title-intro-name">💃 イサベル・ロサ（Isabel Rosa）</div>
+    <div class="title-intro-text">¡Hola～！イサベルです✨<br>一緒にスペインと中南米を旅しながら、<br>スペイン語を楽しく覚えましょう！<br>各観光地で使えるフレーズを教えるね💕</div>
+  </div>
+  <button class="btn-start" onclick="showMap()">旅を始める ✈️</button>
+</div>
+
+<!-- MAP -->
+<div id="map-screen" class="screen">
+  <div class="map-header">
+    <div class="map-char-mini" id="map-char-mini"></div>
+    <div class="map-speech" id="map-speech">¿A dónde vamos？観光地をクリックしてスペイン語を覚えよう！💃</div>
+    <div class="map-score">⭐ <span id="total-score">0</span> pts</div>
+  </div>
+  <div class="pop-bar-wrap">
+    <div class="pop-bar-header">
+      <span class="pop-level-badge" id="pop-level-badge">初心者</span>
+      <span class="pop-label" id="pop-label">人気度 0pt</span>
+    </div>
+    <div class="pop-bar-track"><div class="pop-bar-fill" id="pop-bar-fill"></div></div>
+  </div>
+  <div class="conquer-banner" id="conquer-banner">🏆 スペイン語圏全地名制覇！¡Eres una leyenda！</div>
+  <div class="map-title">🗺️ スペイン語圏観光マップ</div>
+  <div class="drill-banner" onclick="startDrillSelect()">
+    <div class="drill-banner-icon">⚡</div>
+    <div class="drill-banner-text">
+      <div class="drill-banner-title">∞ 特訓モード</div>
+      <div class="drill-banner-sub">1000問以上！カテゴリ別ランダム出題</div>
+    </div>
+    <div class="drill-banner-arrow">▶</div>
+  </div>
+  <div class="locations-grid" id="locations-grid"></div>
+</div>
+
+<!-- LESSON -->
+<div id="lesson-screen" class="screen">
+  <div class="lesson-header">
+    <button class="btn-back" onclick="showMap()">←</button>
+    <div class="lesson-loc-name" id="lesson-loc-name"></div>
+    <div class="lesson-score-disp">⭐ <span id="lesson-score">0</span></div>
+  </div>
+  <div class="lesson-body" id="lesson-body"></div>
+</div>
+
+<!-- RESULT -->
+<div id="result-screen" class="screen">
+  <div class="result-idol" id="result-idol"></div>
+  <div class="result-header" id="res-title"></div>
+  <div class="result-comment" id="res-comment"></div>
+  <div class="result-stats">
+    <div class="stat-card"><div class="stat-label">獲得スコア</div><div class="stat-value" id="res-score">+0</div></div>
+    <div class="stat-card"><div class="stat-label">正解数</div><div class="stat-value" id="res-correct">0/0</div></div>
+  </div>
+  <button class="btn-map" onclick="showMap()">🗺️ マップに戻る</button>
+</div>
+
+<!-- DRILL SELECT -->
+<div id="drill-select-screen" class="screen">
+  <button class="btn-back" onclick="showMap()" style="margin-bottom:16px">← マップへ</button>
+  <div class="dsel-title">⚡ 特訓モード</div>
+  <div class="dsel-sub">カテゴリを選んで無限ドリル！（複数選択可）</div>
+  <div id="category-grid"></div>
+  <div style="margin-bottom:12px;font-size:13px;color:var(--text-dim)">⭐ 累計スコア: <span id="dsel-score">0</span></div>
+  <button class="btn-drill-start" onclick="startDrillMode()">特訓開始！</button>
+</div>
+
+<!-- DRILL -->
+<div id="drill-screen" class="screen">
+  <div class="drill-header">
+    <button class="btn-back" onclick="showMap()">←</button>
+    <div class="drill-title">⚡ 特訓モード</div>
+    <div class="drill-score-disp">⭐ <span id="drill-score">0</span></div>
+  </div>
+  <div class="streak-bar" id="streak-bar"></div>
+  <div id="drill-body"></div>
+</div>
+
+<script>
+// ===== CHARACTER SVG =====
+function isabelSVG(w, h) {
+  return `<svg viewBox="5 0 130 190" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+    <!-- Sparkles -->
+    <text x="8" y="25" font-size="11" fill="#f39c12">✦</text>
+    <text x="118" y="20" font-size="9" fill="#f39c12">✦</text>
+    <text x="15" y="95" font-size="7" fill="#c0392b">✦</text>
+    <!-- Hair (long dark wavy) -->
+    <ellipse cx="75" cy="45" rx="32" ry="35" fill="#2c0a0a"/>
+    <path d="M45,55 Q30,90 35,140" stroke="#2c0a0a" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M105,55 Q120,90 115,140" stroke="#2c0a0a" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <!-- Hair flower (rose) -->
+    <circle cx="100" cy="38" r="8" fill="#c0392b"/>
+    <circle cx="107" cy="33" r="5" fill="#e74c3c"/>
+    <circle cx="95" cy="32" r="5" fill="#e74c3c"/>
+    <circle cx="103" cy="44" r="4" fill="#922b21"/>
+    <circle cx="100" cy="37" r="3" fill="#f5b7b1"/>
+    <!-- Face -->
+    <ellipse cx="75" cy="65" rx="25" ry="27" fill="#f5c5a0"/>
+    <!-- Eyebrows -->
+    <path d="M63,55 Q69,51 75,55" stroke="#3a1500" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M75,55 Q81,51 87,55" stroke="#3a1500" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- Eyes -->
+    <ellipse cx="67" cy="63" rx="5.5" ry="5" fill="#1a0500"/>
+    <ellipse cx="83" cy="63" rx="5.5" ry="5" fill="#1a0500"/>
+    <circle cx="69" cy="62" r="2" fill="white"/>
+    <circle cx="85" cy="62" r="2" fill="white"/>
+    <!-- Eyelashes -->
+    <path d="M61,60 Q67,56 73,60" stroke="#1a0500" stroke-width="1.5" fill="none"/>
+    <path d="M77,60 Q83,56 89,60" stroke="#1a0500" stroke-width="1.5" fill="none"/>
+    <!-- Nose -->
+    <ellipse cx="75" cy="72" rx="2" ry="1.5" fill="#e8a88a"/>
+    <!-- Lips -->
+    <path d="M67,79 Q75,86 83,79" fill="#c0392b" stroke="#a93226" stroke-width="0.5"/>
+    <path d="M69,79 Q75,77 81,79" fill="#e74c3c"/>
+    <!-- Blush -->
+    <ellipse cx="61" cy="71" rx="6" ry="3" fill="#ffb3a0" opacity="0.4"/>
+    <ellipse cx="89" cy="71" rx="6" ry="3" fill="#ffb3a0" opacity="0.4"/>
+    <!-- Earrings -->
+    <circle cx="50" cy="68" r="3" fill="#f39c12"/>
+    <line x1="50" y1="71" x2="50" y2="78" stroke="#f39c12" stroke-width="1.5"/>
+    <circle cx="50" cy="79" r="2.5" fill="#f39c12"/>
+    <!-- Neck -->
+    <rect x="68" y="89" width="14" height="10" fill="#f5c5a0"/>
+    <!-- Flamenco dress top (red with ruffles) -->
+    <path d="M55,96 Q75,88 95,96 L97,115 Q75,108 53,115 Z" fill="#c0392b"/>
+    <path d="M55,96 Q75,88 95,96" stroke="#f39c12" stroke-width="1.5" fill="none"/>
+    <!-- Dress body -->
+    <path d="M53,115 Q38,135 35,175 L115,175 Q112,135 97,115 Z" fill="#c0392b"/>
+    <!-- Ruffle layers on skirt -->
+    <path d="M40,140 Q75,132 110,140" stroke="#e74c3c" stroke-width="3" fill="none"/>
+    <path d="M37,155 Q75,145 113,155" stroke="#e74c3c" stroke-width="3" fill="none"/>
+    <path d="M35,168 Q75,158 115,168" stroke="#f39c12" stroke-width="2" fill="none"/>
+    <!-- Black lace trim -->
+    <path d="M35,175 Q75,165 115,175" stroke="#1a0a00" stroke-width="4" fill="none"/>
+    <!-- Polka dots on dress -->
+    <circle cx="65" cy="128" r="2.5" fill="#f39c12" opacity="0.7"/>
+    <circle cx="80" cy="122" r="2.5" fill="#f39c12" opacity="0.7"/>
+    <circle cx="90" cy="132" r="2.5" fill="#f39c12" opacity="0.7"/>
+    <circle cx="60" cy="143" r="2" fill="#f39c12" opacity="0.6"/>
+    <circle cx="85" cy="148" r="2" fill="#f39c12" opacity="0.6"/>
+    <!-- Left arm -->
+    <path d="M53,120 Q35,135 30,158" stroke="#f5c5a0" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M53,120 Q35,135 30,158" stroke="#c0392b" stroke-width="13" stroke-linecap="round" fill="none" opacity="0.5"/>
+    <!-- Right arm raised (flamenco pose) -->
+    <path d="M97,115 Q115,100 118,78" stroke="#f5c5a0" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M97,115 Q115,100 118,78" stroke="#c0392b" stroke-width="13" stroke-linecap="round" fill="none" opacity="0.5"/>
+    <!-- Hand raised -->
+    <circle cx="119" cy="75" r="7" fill="#f5c5a0"/>
+    <!-- Fan in raised hand -->
+    <path d="M122,72 Q130,58 135,50" stroke="#f39c12" stroke-width="1.5" fill="none"/>
+    <path d="M122,72 Q132,55 140,48" stroke="#f39c12" stroke-width="1.5" fill="none"/>
+    <path d="M122,72 Q128,60 130,52" stroke="#c0392b" stroke-width="1" fill="none"/>
+    <path d="M130,58 Q135,50 140,48 Q132,55 130,58Z" fill="#f39c12" opacity="0.5"/>
+    <!-- Gold bracelet -->
+    <ellipse cx="30" cy="158" rx="6" ry="4" fill="none" stroke="#f39c12" stroke-width="2.5"/>
+  </svg>`;
+}
+
+function isabelSmallSVG() {
+  return `<svg viewBox="20 10 100 120" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="75" cy="45" rx="30" ry="32" fill="#2c0a0a"/>
+    <circle cx="100" cy="36" r="7" fill="#c0392b"/>
+    <circle cx="107" cy="31" r="4" fill="#e74c3c"/>
+    <ellipse cx="75" cy="65" rx="25" ry="27" fill="#f5c5a0"/>
+    <ellipse cx="67" cy="63" rx="5" ry="5" fill="#1a0500"/>
+    <ellipse cx="83" cy="63" rx="5" ry="5" fill="#1a0500"/>
+    <circle cx="69" cy="62" r="2" fill="white"/>
+    <circle cx="85" cy="62" r="2" fill="white"/>
+    <path d="M67,79 Q75,86 83,79" fill="#c0392b"/>
+    <ellipse cx="61" cy="71" rx="5" ry="2.5" fill="#ffb3a0" opacity="0.4"/>
+    <ellipse cx="89" cy="71" rx="5" ry="2.5" fill="#ffb3a0" opacity="0.4"/>
+    <rect x="68" y="89" width="14" height="10" fill="#f5c5a0"/>
+    <path d="M55,96 Q75,88 95,96 L97,112 Q75,106 53,112 Z" fill="#c0392b"/>
+  </svg>`;
+}
+
+function initAvatars() {
+  const tc = document.getElementById('title-char');
+  if (tc) tc.innerHTML = isabelSVG(160, 200);
+  const mm = document.getElementById('map-char-mini');
+  if (mm) mm.innerHTML = isabelSmallSVG();
+  const ri = document.getElementById('result-idol');
+  if (ri) ri.innerHTML = isabelSVG(150, 185);
+}
+
+// ===== LOCATIONS =====
+const locations = [
+  {
+    id:'madrid',name:'マドリード・プラド美術館',nameJp:'スペイン・マドリード',
+    emoji:'🎨',tags:['あいさつ','基本表現','観光'],color:['#8B0000','#c0392b'],locked:false,
+    idolComment:'プラド美術館は世界最高の美術館の一つ！ゴヤもベラスケスも最高✨',
+    lessons:[
+      {type:'intro',char:true,text:'¡Hola！イサベルです💃\nマドリードのプラド美術館にようこそ！\nまず**基本のあいさつ**から覚えよう！',situation:'スペイン・マドリードの空港に到着。現地ガイドと初めて会った！'},
+      {type:'vocab',es:'¡Hola!',pron:'オラ',jp:'こんにちは！',example:'誰かに会ったら\n→「¡Hola！（オラ）」と笑顔で！\n　スペイン語で最も基本の挨拶だよ✨'},
+      {type:'vocab',es:'Gracias',pron:'グラシアス',jp:'ありがとう',example:'お礼を言う時は\n→「¡Gracias！（グラシアス）」\n　とても丁寧な表現だよ🌹'},
+      {type:'vocab',es:'Lo siento',pron:'ロ・シエント',jp:'すみません・ごめんなさい',example:'誰かにぶつかったり、謝る時\n→「Lo siento（ロ・シエント）」\n　「申し訳ありません」というニュアンス'},
+      {type:'quiz',question:'「ありがとう」をスペイン語で？',choices:[
+        {text:'Gracias',correct:true,feedback:'Gracias（グラシアス）＝ありがとう！完璧🌹'},
+        {text:'¡Hola!',correct:false,feedback:'¡Hola!はこんにちは。Graciasが正解！'},
+        {text:'Lo siento',correct:false,feedback:'Lo sientoはごめんなさい。'},
+        {text:'Adiós',correct:false,feedback:'Adiós（アディオス）はさようなら。'},
+      ]},
+      {type:'quiz',question:'「すみません・ごめんなさい」をスペイン語で？',choices:[
+        {text:'Lo siento',correct:true,feedback:'Lo siento（ロ・シエント）＝ごめんなさい！正解✨'},
+        {text:'Gracias',correct:false,feedback:'Graciasはありがとう。Lo sientoが正解！'},
+        {text:'¡Hola!',correct:false,feedback:'¡Hola!はこんにちは。'},
+        {text:'Por favor',correct:false,feedback:'Por favor（ポル・ファボール）はお願いします。'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'barcelona',name:'バルセロナ・サグラダファミリア',nameJp:'スペイン・バルセロナ',
+    emoji:'⛪',tags:['交通','移動','道案内'],color:['#1a2a5a','#2980b9'],locked:true,
+    idolComment:'サグラダファミリアは一生に一度は見る価値がある！ガウディ天才すぎ⛪',
+    lessons:[
+      {type:'intro',char:true,text:'バルセロナのサグラダファミリアへようこそ！\nここでは**交通・道案内**の言葉を覚えよう！\n観光に欠かせない表現をマスターするよ✨',situation:'バルセロナの地下鉄でサグラダファミリアへ。迷子になってしまった！'},
+      {type:'vocab',es:'¿Dónde está...?',pron:'ドンデ・エスタ',jp:'〜はどこですか？',example:'道を聞く時の基本表現！\n→「¿Dónde está la Sagrada Família?」\n　サグラダファミリアはどこですか？'},
+      {type:'vocab',es:'¿Cuánto cuesta?',pron:'クアント・クエスタ',jp:'いくらですか？',example:'チケット売り場で\n→「¿Cuánto cuesta la entrada?」\n　入場料はいくらですか？'},
+      {type:'vocab',es:'A la derecha / izquierda',pron:'ア・ラ・デレチャ / イスキエルダ',jp:'右へ / 左へ',example:'道案内で\n→「A la derecha」＝右へ\n→「A la izquierda」＝左へ'},
+      {type:'quiz',question:'「〜はどこですか？」をスペイン語で？',choices:[
+        {text:'¿Dónde está...?',correct:true,feedback:'¿Dónde está...?（ドンデ・エスタ）＝どこですか？道案内の必須表現📍'},
+        {text:'¿Cuánto cuesta?',correct:false,feedback:'¿Cuánto cuesta?はいくらですか。¿Dónde está?が正解！'},
+        {text:'¿Cómo te llamas?',correct:false,feedback:'¿Cómo te llamas?はお名前は？'},
+        {text:'¿Qué hora es?',correct:false,feedback:'¿Qué hora es?は何時ですか？'},
+      ]},
+      {type:'quiz',question:'「いくらですか？」をスペイン語で？',choices:[
+        {text:'¿Cuánto cuesta?',correct:true,feedback:'¿Cuánto cuesta?（クアント・クエスタ）＝いくらですか？観光必須！✨'},
+        {text:'¿Dónde está...?',correct:false,feedback:'¿Dónde está?はどこですか。¿Cuánto cuesta?が正解！'},
+        {text:'¿Qué es esto?',correct:false,feedback:'¿Qué es esto?（ケ・エス・エスト）はこれは何ですか？'},
+        {text:'¿Hay...?',correct:false,feedback:'¿Hay...?（アイ）は〜はありますか？'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'sevilla',name:'セビリア・フラメンコ',nameJp:'スペイン・セビリア',
+    emoji:'💃',tags:['買い物','値段','交渉'],color:['#4a1a00','#d35400'],locked:true,
+    idolComment:'セビリアのフラメンコは本物の情熱！私も踊りたくなっちゃった💃',
+    lessons:[
+      {type:'intro',char:true,text:'セビリアにようこそ！フラメンコの本場🌹\nここでは**買い物・ショッピング**の言葉を覚えよう！\nスペインの市場で使える表現をマスターするよ！',situation:'セビリアのメルカド（市場）でお土産を選んでいる。値段交渉に挑戦！'},
+      {type:'vocab',es:'¿Tiene...?',pron:'ティエネ',jp:'〜はありますか？',example:'お店で在庫を聞く時\n→「¿Tiene descuento?（ティエネ・デスクエント）」\n　割引はありますか？'},
+      {type:'vocab',es:'Es muy caro',pron:'エス・ムイ・カロ',jp:'高すぎます',example:'値段が高い時\n→「Es muy caro（エス・ムイ・カロ）」\n　値引き交渉のチャンス！'},
+      {type:'vocab',es:'Lo llevo',pron:'ロ・ジェボ',jp:'これをください・買います',example:'購入を決めたら\n→「¡Lo llevo！（ロ・ジェボ）」\n　これにします！'},
+      {type:'quiz',question:'「高すぎます」をスペイン語で？',choices:[
+        {text:'Es muy caro',correct:true,feedback:'Es muy caro（エス・ムイ・カロ）＝高すぎます！交渉に使おう🌹'},
+        {text:'Lo llevo',correct:false,feedback:'Lo llevoはこれをください。Es muy caroが正解！'},
+        {text:'¿Tiene...?',correct:false,feedback:'¿Tiene...?はありますか。'},
+        {text:'Es barato',correct:false,feedback:'Es barato（エス・バラト）は安い。'},
+      ]},
+      {type:'quiz',question:'「これをください」をスペイン語で？',choices:[
+        {text:'Lo llevo',correct:true,feedback:'Lo llevo（ロ・ジェボ）＝これをください！お買い物に必須✨'},
+        {text:'Es muy caro',correct:false,feedback:'Es muy caroは高すぎます。Lo llevoが正解！'},
+        {text:'No quiero',correct:false,feedback:'No quiero（ノ・キエロ）はいりません。'},
+        {text:'¿Tiene...?',correct:false,feedback:'¿Tiene...?はありますか。'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'mexico',name:'メキシコシティ・テオティワカン',nameJp:'メキシコ・世界遺産',
+    emoji:'🏛️',tags:['食事','レストラン','注文'],color:['#2a1a00','#e67e22'],locked:true,
+    idolComment:'テオティワカンのピラミッド、登るのは大変だったけど絶景！🏛️',
+    lessons:[
+      {type:'intro',char:true,text:'メキシコシティへようこそ！\nここでは**食事・レストラン**の言葉を覚えよう！\nメキシコ料理は最高においしいよ🌮',situation:'テオティワカン観光後、地元レストランへ。メニューを見て注文する！'},
+      {type:'vocab',es:'La carta, por favor',pron:'ラ・カルタ・ポル・ファボール',jp:'メニューをください',example:'レストランに入ったらまず\n→「La carta, por favor（ラ・カルタ・ポル・ファボール）」\n　メニューをお願いします！'},
+      {type:'vocab',es:'¡Está delicioso!',pron:'エスタ・デリシオソ',jp:'おいしい！',example:'料理が届いて食べたら\n→「¡Está delicioso!（エスタ・デリシオソ）」\n　とてもおいしい！と伝えよう✨'},
+      {type:'vocab',es:'La cuenta, por favor',pron:'ラ・クエンタ・ポル・ファボール',jp:'お会計をお願いします',example:'食事が終わったら\n→「La cuenta, por favor（ラ・クエンタ・ポル・ファボール）」\n　お会計をお願いします！'},
+      {type:'quiz',question:'「おいしい！」をスペイン語で？',choices:[
+        {text:'¡Está delicioso!',correct:true,feedback:'¡Está delicioso!（エスタ・デリシオソ）＝おいしい！レストランで使おう🌮'},
+        {text:'La carta, por favor',correct:false,feedback:'La cartaはメニューをください。¡Está delicioso!が正解！'},
+        {text:'La cuenta, por favor',correct:false,feedback:'La cuentaはお会計を。'},
+        {text:'No me gusta',correct:false,feedback:'No me gusta（ノ・メ・グスタ）は好きじゃない。'},
+      ]},
+      {type:'quiz',question:'「お会計をお願いします」をスペイン語で？',choices:[
+        {text:'La cuenta, por favor',correct:true,feedback:'La cuenta, por favor（ラ・クエンタ）＝お会計！レストラン必須✨'},
+        {text:'La carta, por favor',correct:false,feedback:'La cartaはメニューをください。La cuentaが正解！'},
+        {text:'¡Está delicioso!',correct:false,feedback:'¡Está delicioso!はおいしい。'},
+        {text:'Más agua, por favor',correct:false,feedback:'Más agua, por favorはお水をもっとください。'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'peru',name:'ペルー・マチュピチュ',nameJp:'ペルー・空中都市',
+    emoji:'🏔️',tags:['日常会話','感情','自然'],color:['#0a2a1a','#27ae60'],locked:true,
+    idolComment:'マチュピチュは雲の中にある！感動で涙が出そうだった🏔️✨',
+    lessons:[
+      {type:'intro',char:true,text:'ペルーのマチュピチュへようこそ！🏔️\n標高2400mの空中都市！\nここでは**感情・日常会話**の言葉を覚えよう！',situation:'マチュピチュに到着！絶景に感動して、現地の人と会話したい！'},
+      {type:'vocab',es:'¡Qué bonito!',pron:'ケ・ボニト',jp:'なんて美しい！',example:'マチュピチュの絶景を見て\n→「¡Qué bonito!（ケ・ボニト）」\n　なんて美しいんだ！',},
+      {type:'vocab',es:'¡Increíble!',pron:'インクレイブレ',jp:'信じられない！すごい！',example:'感動した時に\n→「¡Increíble!（インクレイブレ）」\n　信じられない・すごい！'},
+      {type:'vocab',es:'Me encanta',pron:'メ・エンカンタ',jp:'大好きです・最高です',example:'場所や食べ物が気に入ったら\n→「Me encanta Peru（メ・エンカンタ・ペル）」\n　ペルーが大好き！'},
+      {type:'quiz',question:'「なんて美しい！」をスペイン語で？',choices:[
+        {text:'¡Qué bonito!',correct:true,feedback:'¡Qué bonito!（ケ・ボニト）＝なんて美しい！絶景に使おう🏔️'},
+        {text:'¡Increíble!',correct:false,feedback:'¡Increíble!は信じられない・すごい。¡Qué bonito!が正解！'},
+        {text:'Me encanta',correct:false,feedback:'Me encantaは大好き。'},
+        {text:'¡Qué rico!',correct:false,feedback:'¡Qué rico!（ケ・リコ）はおいしい！（食べ物に使う）'},
+      ]},
+      {type:'quiz',question:'「すごい！信じられない！」をスペイン語で？',choices:[
+        {text:'¡Increíble!',correct:true,feedback:'¡Increíble!（インクレイブレ）＝信じられない！感動した時に✨'},
+        {text:'¡Qué bonito!',correct:false,feedback:'¡Qué bonito!はなんて美しい。¡Increíble!が正解！'},
+        {text:'Me encanta',correct:false,feedback:'Me encantaは大好き。'},
+        {text:'¡Fantástico!',correct:false,feedback:'¡Fantástico!（ファンタスティコ）も素晴らしいという意味！'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'argentina',name:'ブエノスアイレス・タンゴ',nameJp:'アルゼンチン・タンゴの都',
+    emoji:'🌹',tags:['ホテル','宿泊','サービス'],color:['#1a1a4a','#2c3e50'],locked:true,
+    idolComment:'ブエノスアイレスのタンゴは情熱的すぎて心を奪われた🌹',
+    lessons:[
+      {type:'intro',char:true,text:'ブエノスアイレスへようこそ！\nタンゴの故郷アルゼンチンの首都！\nここでは**ホテル・宿泊**の言葉を覚えよう！',situation:'ブエノスアイレスのホテルにチェックイン。フロントで対応してもらう！'},
+      {type:'vocab',es:'Tengo una reserva',pron:'テンゴ・ウナ・レセルバ',jp:'予約があります',example:'ホテルのフロントで\n→「Tengo una reserva.（テンゴ・ウナ・レセルバ）」\n　予約しています。'},
+      {type:'vocab',es:'¿Cuál es la contraseña del WiFi?',pron:'クアル・エス・ラ・コントラセーニャ',jp:'WiFiのパスワードは何ですか？',example:'ホテルでWiFiを使いたい時\n→「¿Cuál es la contraseña del WiFi?」\n　WiFiパスワードは？'},
+      {type:'vocab',es:'¿A qué hora es el check-out?',pron:'ア・ケ・オラ・エス・エル・チェックアウト',jp:'チェックアウトは何時ですか？',example:'チェックアウト時間を確認する時\n→「¿A qué hora es el check-out?」'},
+      {type:'quiz',question:'「予約があります」をスペイン語で？',choices:[
+        {text:'Tengo una reserva',correct:true,feedback:'Tengo una reserva（テンゴ・ウナ・レセルバ）＝予約があります！ホテル必須🏨'},
+        {text:'Quiero una habitación',correct:false,feedback:'Quiero una habitación（キエロ）は部屋をください。Tengo una reservaが正解！'},
+        {text:'¿Hay una cama?',correct:false,feedback:'¿Hay una cama?はベッドはありますか？'},
+        {text:'No entiendo',correct:false,feedback:'No entiendo（ノ・エンティエンド）はわかりません。'},
+      ]},
+      {type:'quiz',question:'「チェックアウトは何時ですか？」をスペイン語で？',choices:[
+        {text:'¿A qué hora es el check-out?',correct:true,feedback:'¿A qué hora es el check-out?＝チェックアウトは何時？正解✨'},
+        {text:'Tengo una reserva',correct:false,feedback:'Tengo una reservaは予約があります。'},
+        {text:'¿Dónde está el baño?',correct:false,feedback:'¿Dónde está el baño?はトイレはどこですか？'},
+        {text:'¿Qué hora es?',correct:false,feedback:'¿Qué hora es?は今何時ですか？'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'granada',name:'グラナダ・アルハンブラ宮殿',nameJp:'スペイン・グラナダ',
+    emoji:'🕌',tags:['観光','写真','歴史'],color:['#3a2a00','#c9a227'],locked:true,
+    idolComment:'アルハンブラ宮殿のアラベスク模様、芸術すぎて言葉が出なかった🕌',
+    lessons:[
+      {type:'intro',char:true,text:'グラナダのアルハンブラ宮殿へようこそ！\nイスラム文化とスペインが融合した世界遺産！\nここでは**観光スポット**で使える表現を覚えよう！',situation:'アルハンブラ宮殿の見学中。写真を撮ったり、ガイドに質問したい！'},
+      {type:'vocab',es:'¿Puedo tomar fotos?',pron:'プエド・トマル・フォトス',jp:'写真を撮ってもいいですか？',example:'撮影禁止かどうか確認する時\n→「¿Puedo tomar fotos aquí?」\n　ここで写真を撮っていいですか？'},
+      {type:'vocab',es:'¿Me puede tomar una foto?',pron:'メ・プエデ・トマル・ウナ・フォト',jp:'写真を撮ってもらえますか？',example:'記念写真をお願いする時\n→「¿Me puede tomar una foto?」\n　写真を撮ってもらえますか？'},
+      {type:'vocab',es:'¡Es impresionante!',pron:'エス・インプレシオナンテ',jp:'圧巻です！素晴らしい！',example:'アルハンブラ宮殿を見て\n→「¡Es impresionante!（エス・インプレシオナンテ）」\n　圧巻！素晴らしい！'},
+      {type:'quiz',question:'「写真を撮ってもいいですか？」をスペイン語で？',choices:[
+        {text:'¿Puedo tomar fotos?',correct:true,feedback:'¿Puedo tomar fotos?（プエド・トマル）＝写真OK？観光必須📸'},
+        {text:'¿Me puede tomar una foto?',correct:false,feedback:'¿Me puede tomar una foto?は写真を撮ってもらえますか？（お願い）'},
+        {text:'¿Dónde está...?',correct:false,feedback:'¿Dónde está?はどこですか？'},
+        {text:'¡Es impresionante!',correct:false,feedback:'¡Es impresionante!は圧巻です。'},
+      ]},
+      {type:'quiz',question:'「写真を撮ってもらえますか？」をスペイン語で？',choices:[
+        {text:'¿Me puede tomar una foto?',correct:true,feedback:'¿Me puede tomar una foto?＝写真を撮ってください！正解📸'},
+        {text:'¿Puedo tomar fotos?',correct:false,feedback:'¿Puedo tomar fotos?は撮影可能か確認する表現。'},
+        {text:'¡Es impresionante!',correct:false,feedback:'¡Es impresionante!は圧巻です。'},
+        {text:'Gracias',correct:false,feedback:'Graciasはありがとう。'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'cuba',name:'ハバナ・旧市街',nameJp:'キューバ・ハバナ',
+    emoji:'🚗',tags:['天気','自然','感情'],color:['#0a2a3a','#1a6fa8'],locked:true,
+    idolComment:'ハバナのクラシックカーと音楽、タイムスリップしたみたい🚗🎶',
+    lessons:[
+      {type:'intro',char:true,text:'キューバのハバナへようこそ！\nクラシックカーとサルサの街！🎶\nここでは**天気・気持ち**の表現を覚えよう！',situation:'ハバナの旧市街を散策中。現地の人と自然に会話したい！'},
+      {type:'vocab',es:'¡Hace mucho calor!',pron:'アセ・ムーチョ・カロール',jp:'とても暑いです！',example:'カリブ海の暑さに\n→「¡Hace mucho calor!（アセ・ムーチョ・カロール）」\n　とても暑い！'},
+      {type:'vocab',es:'¡Qué rico!',pron:'ケ・リコ',jp:'おいしい！（食べ物）',example:'キューバ料理を食べて\n→「¡Qué rico!（ケ・リコ）」\n　おいしい！（食べ物に使う感嘆表現）'},
+      {type:'vocab',es:'Me alegra conocerte',pron:'メ・アレグラ・コノセルテ',jp:'会えて嬉しいです',example:'現地の人と仲良くなったら\n→「Me alegra conocerte（メ・アレグラ・コノセルテ）」\n　会えて嬉しいです！'},
+      {type:'quiz',question:'「とても暑いです！」をスペイン語で？',choices:[
+        {text:'¡Hace mucho calor!',correct:true,feedback:'¡Hace mucho calor!（アセ・ムーチョ・カロール）＝とても暑い！キューバにぴったり🌞'},
+        {text:'¡Hace frío!',correct:false,feedback:'¡Hace frío!（アセ・フリオ）は寒い。¡Hace mucho calor!が正解！'},
+        {text:'¡Qué rico!',correct:false,feedback:'¡Qué rico!はおいしい（食べ物）。'},
+        {text:'Está lloviendo',correct:false,feedback:'Está lloviendo（エスタ・ジョビエンド）は雨が降っている。'},
+      ]},
+      {type:'quiz',question:'「おいしい！」（食べ物への感嘆）をスペイン語で？',choices:[
+        {text:'¡Qué rico!',correct:true,feedback:'¡Qué rico!（ケ・リコ）＝おいしい！食べ物に使う感嘆表現✨'},
+        {text:'¡Hace mucho calor!',correct:false,feedback:'¡Hace mucho calor!は暑い。¡Qué rico!が正解！'},
+        {text:'¡Qué bonito!',correct:false,feedback:'¡Qué bonito!はなんて美しい（見た目）。'},
+        {text:'Me encanta',correct:false,feedback:'Me encantaは大好き。¡Qué rico!が正解！'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'colombia',name:'カルタヘナ・旧市街',nameJp:'コロンビア・世界遺産の城塞都市',
+    emoji:'🏰',tags:['料理','グルメ','文化'],color:['#2a0a3a','#8e44ad'],locked:true,
+    idolComment:'カルタヘナのカラフルな街並みはまるで絵本の中みたい🏰🌺',
+    lessons:[
+      {type:'intro',char:true,text:'コロンビアのカルタヘナへようこそ！\nカリブ海に面した美しい城塞都市！\nここでは**料理・グルメ**の言葉を覚えよう！🌮',situation:'カルタヘナの路地裏でストリートフードを発見。注文してみよう！'},
+      {type:'vocab',es:'Sin picante, por favor',pron:'シン・ピカンテ・ポル・ファボール',jp:'辛くしないでください',example:'辛いのが苦手な時\n→「Sin picante, por favor（シン・ピカンテ）」\n　辛くしないでください！'},
+      {type:'vocab',es:'¿Qué recomienda?',pron:'ケ・レコミエンダ',jp:'おすすめは何ですか？',example:'メニューを見て迷った時\n→「¿Qué recomienda?（ケ・レコミエンダ）」\n　何がおすすめですか？'},
+      {type:'vocab',es:'Una más, por favor',pron:'ウナ・マス・ポル・ファボール',jp:'もう一つください',example:'おかわりしたい時\n→「Una más, por favor（ウナ・マス・ポル・ファボール）」\n　もう一つください！'},
+      {type:'quiz',question:'「辛くしないでください」をスペイン語で？',choices:[
+        {text:'Sin picante, por favor',correct:true,feedback:'Sin picante, por favor（シン・ピカンテ）＝辛くしないで！グルメ必須🌶️'},
+        {text:'¿Qué recomienda?',correct:false,feedback:'¿Qué recomienda?はおすすめは何ですか？'},
+        {text:'Una más, por favor',correct:false,feedback:'Una más, por favorはもう一つください。'},
+        {text:'Es muy picante',correct:false,feedback:'Es muy picante（エス・ムイ・ピカンテ）は辛すぎます。'},
+      ]},
+      {type:'quiz',question:'「おすすめは何ですか？」をスペイン語で？',choices:[
+        {text:'¿Qué recomienda?',correct:true,feedback:'¿Qué recomienda?（ケ・レコミエンダ）＝おすすめは？レストランで使おう✨'},
+        {text:'Sin picante, por favor',correct:false,feedback:'Sin picanteは辛くしないで。¿Qué recomienda?が正解！'},
+        {text:'La carta, por favor',correct:false,feedback:'La carta, por favorはメニューをください。'},
+        {text:'Una más, por favor',correct:false,feedback:'Una más, por favorはもう一つください。'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+  {
+    id:'patagonia',name:'パタゴニア・トレス・デル・パイネ',nameJp:'チリ・パタゴニア',
+    emoji:'🏞️',tags:['緊急','トラブル','自然'],color:['#0a1a3a','#2471a3'],locked:true,
+    idolComment:'パタゴニアの大自然は地球の果てにいるみたい！絶対また行きたい🏞️',
+    lessons:[
+      {type:'intro',char:true,text:'パタゴニアの大自然へようこそ！\n世界の果ての絶景トレッキング！\nここでは**緊急・トラブル**の表現を覚えよう。\nいざという時に使える大切な言葉だよ！',situation:'パタゴニアでトレッキング中。突然天気が崩れてトラブル発生！'},
+      {type:'vocab',es:'¡Ayúdame!',pron:'アジュダメ',jp:'助けてください！',example:'緊急時はすぐに\n→「¡Ayúdame!（アジュダメ）」\n　助けて！大声で呼ぼう！'},
+      {type:'vocab',es:'Estoy perdido/a',pron:'エストイ・ペルディド/ペルディダ',jp:'道に迷いました',example:'道がわからなくなったら\n→「Estoy perdido（男性）/ perdida（女性）」\n　道に迷いました！'},
+      {type:'vocab',es:'Llame a la policía',pron:'ジャメ・ア・ラ・ポリシア',jp:'警察を呼んでください',example:'危険な状況で\n→「¡Llame a la policía!（ジャメ・ア・ラ・ポリシア）」\n　警察を呼んでください！'},
+      {type:'quiz',question:'「助けてください！」をスペイン語で？',choices:[
+        {text:'¡Ayúdame!',correct:true,feedback:'¡Ayúdame!（アジュダメ）＝助けて！緊急時の必須フレーズ！'},
+        {text:'Estoy perdido',correct:false,feedback:'Estoy perdidoは道に迷いました。¡Ayúdame!が正解！'},
+        {text:'Llame a la policía',correct:false,feedback:'Llame a la policíaは警察を呼んでください。'},
+        {text:'No entiendo',correct:false,feedback:'No entiendo（ノ・エンティエンド）はわかりません。'},
+      ]},
+      {type:'quiz',question:'「道に迷いました」をスペイン語で？',choices:[
+        {text:'Estoy perdido/a',correct:true,feedback:'Estoy perdido/a（エストイ・ペルディド）＝道に迷いました！正解✨'},
+        {text:'¡Ayúdame!',correct:false,feedback:'¡Ayúdame!は助けてください。Estoy perdidoが正解！'},
+        {text:'Llame a la policía',correct:false,feedback:'Llame a la policíaは警察を呼んでください。'},
+        {text:'Estoy cansado',correct:false,feedback:'Estoy cansado（エストイ・カンサード）は疲れました。'},
+      ]},
+      {type:'complete'},
+    ],
+  },
+];
+
+// ===== QUESTION BANK =====
+const QB = [
+  // あいさつ
+  {cat:'あいさつ',q:'基本',es:'¡Hola!',pron:'オラ',jp:'こんにちは！'},
+  {cat:'あいさつ',q:'基本',es:'Buenos días',pron:'ブエノス・ディアス',jp:'おはようございます'},
+  {cat:'あいさつ',q:'基本',es:'Buenas tardes',pron:'ブエナス・タルデス',jp:'こんにちは（午後）'},
+  {cat:'あいさつ',q:'基本',es:'Buenas noches',pron:'ブエナス・ノチェス',jp:'こんばんは・おやすみなさい'},
+  {cat:'あいさつ',q:'お礼',es:'Gracias',pron:'グラシアス',jp:'ありがとう'},
+  {cat:'あいさつ',q:'お礼',es:'Muchas gracias',pron:'ムーチャス・グラシアス',jp:'どうもありがとうございます'},
+  {cat:'あいさつ',q:'返答',es:'De nada',pron:'デ・ナダ',jp:'どういたしまして'},
+  {cat:'あいさつ',q:'謝罪',es:'Lo siento',pron:'ロ・シエント',jp:'すみません・ごめんなさい'},
+  {cat:'あいさつ',q:'返答',es:'No hay problema',pron:'ノ・アイ・プロブレマ',jp:'問題ありません・大丈夫です'},
+  {cat:'あいさつ',q:'別れ',es:'Adiós',pron:'アディオス',jp:'さようなら'},
+  {cat:'あいさつ',q:'別れ',es:'Hasta luego',pron:'アスタ・ルエゴ',jp:'またね'},
+  {cat:'あいさつ',q:'別れ',es:'Hasta mañana',pron:'アスタ・マニャナ',jp:'また明日'},
+  {cat:'あいさつ',q:'丁寧',es:'Por favor',pron:'ポル・ファボール',jp:'お願いします・どうぞ'},
+  {cat:'あいさつ',q:'返答',es:'Sí',pron:'シ',jp:'はい'},
+  {cat:'あいさつ',q:'返答',es:'No',pron:'ノ',jp:'いいえ'},
+  {cat:'あいさつ',q:'自己紹介',es:'Me llamo Isabel',pron:'メ・ジャモ・イサベル',jp:'私はイサベルと申します'},
+  {cat:'あいさつ',q:'名前',es:'¿Cómo te llamas?',pron:'コモ・テ・ジャマス',jp:'お名前は何ですか？'},
+  {cat:'あいさつ',q:'初対面',es:'Mucho gusto',pron:'ムーチョ・グスト',jp:'はじめまして'},
+  {cat:'あいさつ',q:'自己紹介',es:'Soy japonés/japonesa',pron:'ソイ・ハポネス/ハポネサ',jp:'私は日本人です'},
+  {cat:'あいさつ',q:'久しぶり',es:'¡Cuánto tiempo!',pron:'クアント・ティエンポ',jp:'お久しぶりです！'},
+  {cat:'あいさつ',q:'調子',es:'¿Cómo estás?',pron:'コモ・エスタス',jp:'お元気ですか？'},
+  {cat:'あいさつ',q:'調子',es:'Muy bien, gracias',pron:'ムイ・ビエン・グラシアス',jp:'はい、元気です。ありがとう'},
+  {cat:'あいさつ',q:'言語',es:'No hablo español',pron:'ノ・アブロ・エスパニョル',jp:'スペイン語が話せません'},
+  {cat:'あいさつ',q:'言語',es:'¿Habla japonés?',pron:'アブラ・ハポネス',jp:'日本語を話せますか？'},
+  {cat:'あいさつ',q:'歓迎',es:'¡Bienvenido/a!',pron:'ビエンベニード/ビエンベニーダ',jp:'ようこそ！'},
+
+  // 買い物
+  {cat:'買い物',q:'値段',es:'¿Cuánto cuesta?',pron:'クアント・クエスタ',jp:'いくらですか？'},
+  {cat:'買い物',q:'値段',es:'Es muy caro',pron:'エス・ムイ・カロ',jp:'高すぎます'},
+  {cat:'買い物',q:'値段',es:'Es barato',pron:'エス・バラト',jp:'安いです'},
+  {cat:'買い物',q:'購入',es:'Lo llevo',pron:'ロ・ジェボ',jp:'これをください・買います'},
+  {cat:'買い物',q:'断る',es:'No quiero',pron:'ノ・キエロ',jp:'いりません'},
+  {cat:'買い物',q:'在庫',es:'¿Tiene...?',pron:'ティエネ',jp:'〜はありますか？'},
+  {cat:'買い物',q:'割引',es:'¿Hay descuento?',pron:'アイ・デスクエント',jp:'割引はありますか？'},
+  {cat:'買い物',q:'支払い',es:'¿Acepta tarjeta?',pron:'アセプタ・タルヘタ',jp:'カードは使えますか？'},
+  {cat:'買い物',q:'見るだけ',es:'Solo estoy mirando',pron:'ソロ・エストイ・ミランド',jp:'見ているだけです'},
+  {cat:'買い物',q:'レシート',es:'¿Me da el recibo?',pron:'メ・ダ・エル・レシボ',jp:'レシートをください'},
+  {cat:'買い物',q:'色',es:'¿Tiene otro color?',pron:'ティエネ・オトロ・コロール',jp:'他の色はありますか？'},
+  {cat:'買い物',q:'サイズ',es:'¿Tiene una talla más grande?',pron:'ティエネ・ウナ・タジャ・マス・グランデ',jp:'もう少し大きいサイズはありますか？'},
+  {cat:'買い物',q:'試着',es:'¿Puedo probármelo?',pron:'プエド・プロバルメロ',jp:'試着できますか？'},
+  {cat:'買い物',q:'おみやげ',es:'Es un regalo',pron:'エス・ウン・レガロ',jp:'プレゼントです'},
+  {cat:'買い物',q:'包装',es:'¿Me lo envuelve?',pron:'メ・ロ・エンブエルベ',jp:'包んでもらえますか？'},
+  {cat:'買い物',q:'市場',es:'El mercado',pron:'エル・メルカード',jp:'市場・マーケット'},
+  {cat:'買い物',q:'値段',es:'¿Puede bajar el precio?',pron:'プエデ・バハール・エル・プレシオ',jp:'値段を下げてもらえますか？'},
+  {cat:'買い物',q:'支払い',es:'En efectivo',pron:'エン・エフェクティボ',jp:'現金で'},
+  {cat:'買い物',q:'購入',es:'Me lo quedo',pron:'メ・ロ・ケド',jp:'これにします'},
+  {cat:'買い物',q:'本物',es:'¿Es auténtico?',pron:'エス・アウテンティコ',jp:'本物ですか？'},
+
+  // 食事
+  {cat:'食事',q:'メニュー',es:'La carta, por favor',pron:'ラ・カルタ・ポル・ファボール',jp:'メニューをください'},
+  {cat:'食事',q:'注文',es:'Quiero pedir',pron:'キエロ・ペディール',jp:'注文したいです'},
+  {cat:'食事',q:'感想',es:'¡Está delicioso!',pron:'エスタ・デリシオソ',jp:'おいしい！'},
+  {cat:'食事',q:'感想',es:'¡Qué rico!',pron:'ケ・リコ',jp:'おいしい！（感嘆）'},
+  {cat:'食事',q:'辛さ',es:'Sin picante',pron:'シン・ピカンテ',jp:'辛くしないで'},
+  {cat:'食事',q:'辛さ',es:'Es muy picante',pron:'エス・ムイ・ピカンテ',jp:'辛すぎます'},
+  {cat:'食事',q:'会計',es:'La cuenta, por favor',pron:'ラ・クエンタ・ポル・ファボール',jp:'お会計をお願いします'},
+  {cat:'食事',q:'呼ぶ',es:'Disculpe',pron:'ディスクルペ',jp:'すみません（店員を呼ぶ）'},
+  {cat:'食事',q:'飲み物',es:'Agua, por favor',pron:'アグア・ポル・ファボール',jp:'お水をください'},
+  {cat:'食事',q:'飲み物',es:'Una cerveza',pron:'ウナ・セルベサ',jp:'ビールを一杯'},
+  {cat:'食事',q:'飲み物',es:'Un café',pron:'ウン・カフェ',jp:'コーヒーを一杯'},
+  {cat:'食事',q:'予約',es:'Quiero reservar una mesa',pron:'キエロ・レセルバール・ウナ・メサ',jp:'席を予約したいです'},
+  {cat:'食事',q:'人数',es:'Somos dos',pron:'ソモス・ドス',jp:'2人です'},
+  {cat:'食事',q:'おかわり',es:'Una más, por favor',pron:'ウナ・マス・ポル・ファボール',jp:'もう一つください'},
+  {cat:'食事',q:'持ち帰り',es:'Para llevar',pron:'パラ・ジェバール',jp:'持ち帰りで'},
+  {cat:'食事',q:'推薦',es:'¿Qué recomienda?',pron:'ケ・レコミエンダ',jp:'おすすめは何ですか？'},
+  {cat:'食事',q:'料理',es:'La paella',pron:'ラ・パエジャ',jp:'パエリア'},
+  {cat:'食事',q:'料理',es:'El taco',pron:'エル・タコ',jp:'タコス'},
+  {cat:'食事',q:'料理',es:'El gazpacho',pron:'エル・ガスパチョ',jp:'ガスパチョ（冷製スープ）'},
+  {cat:'食事',q:'料理',es:'El jamón',pron:'エル・ハモン',jp:'ハモン（生ハム）'},
+  {cat:'食事',q:'アレルギー',es:'Soy alérgico/a a...',pron:'ソイ・アレルヒコ/ア・ア',jp:'〜アレルギーがあります'},
+  {cat:'食事',q:'制限',es:'Soy vegetariano/a',pron:'ソイ・ベヘタリアーノ/ア',jp:'ベジタリアンです'},
+
+  // 交通
+  {cat:'交通',q:'乗り物',es:'El metro',pron:'エル・メトロ',jp:'地下鉄'},
+  {cat:'交通',q:'乗り物',es:'El autobús',pron:'エル・アウトブス',jp:'バス'},
+  {cat:'交通',q:'乗り物',es:'El taxi',pron:'エル・タクシ',jp:'タクシー'},
+  {cat:'交通',q:'乗り物',es:'El tren',pron:'エル・トレン',jp:'電車・列車'},
+  {cat:'交通',q:'乗り物',es:'El avión',pron:'エル・アビオン',jp:'飛行機'},
+  {cat:'交通',q:'場所',es:'El aeropuerto',pron:'エル・アエロプエルト',jp:'空港'},
+  {cat:'交通',q:'場所',es:'La estación',pron:'ラ・エスタシオン',jp:'駅'},
+  {cat:'交通',q:'道案内',es:'¿Dónde está...?',pron:'ドンデ・エスタ',jp:'〜はどこですか？'},
+  {cat:'交通',q:'方向',es:'Todo recto',pron:'トド・レクト',jp:'まっすぐ'},
+  {cat:'交通',q:'方向',es:'A la derecha',pron:'ア・ラ・デレチャ',jp:'右へ'},
+  {cat:'交通',q:'方向',es:'A la izquierda',pron:'ア・ラ・イスキエルダ',jp:'左へ'},
+  {cat:'交通',q:'チケット',es:'Un billete, por favor',pron:'ウン・ビジェテ・ポル・ファボール',jp:'チケットを一枚ください'},
+  {cat:'交通',q:'距離',es:'¿Está lejos?',pron:'エスタ・レホス',jp:'遠いですか？'},
+  {cat:'交通',q:'時間',es:'¿Cuánto tarda?',pron:'クアント・タルダ',jp:'どのくらい時間がかかりますか？'},
+  {cat:'交通',q:'停車',es:'Pare aquí, por favor',pron:'パレ・アキ・ポル・ファボール',jp:'ここで止めてください'},
+  {cat:'交通',q:'トラブル',es:'Estoy perdido/a',pron:'エストイ・ペルディド/ペルディダ',jp:'道に迷いました'},
+  {cat:'交通',q:'場所',es:'Aquí',pron:'アキ',jp:'ここ'},
+  {cat:'交通',q:'場所',es:'Allí',pron:'アジ',jp:'あそこ'},
+  {cat:'交通',q:'乗り物',es:'El barco',pron:'エル・バルコ',jp:'船'},
+  {cat:'交通',q:'乗り物',es:'A pie',pron:'ア・ピエ',jp:'徒歩で'},
+
+  // 観光
+  {cat:'観光',q:'施設',es:'El museo',pron:'エル・ムセオ',jp:'博物館・美術館'},
+  {cat:'観光',q:'チケット',es:'La entrada',pron:'ラ・エントラダ',jp:'入場券'},
+  {cat:'観光',q:'写真',es:'¿Puedo tomar fotos?',pron:'プエド・トマル・フォトス',jp:'写真を撮ってもいいですか？'},
+  {cat:'観光',q:'写真',es:'¿Me puede tomar una foto?',pron:'メ・プエデ・トマル・ウナ・フォト',jp:'写真を撮ってもらえますか？'},
+  {cat:'観光',q:'感想',es:'¡Es impresionante!',pron:'エス・インプレシオナンテ',jp:'圧巻です！'},
+  {cat:'観光',q:'感想',es:'¡Qué bonito!',pron:'ケ・ボニト',jp:'なんて美しい！'},
+  {cat:'観光',q:'場所',es:'El baño',pron:'エル・バーニョ',jp:'トイレ'},
+  {cat:'観光',q:'場所',es:'La salida',pron:'ラ・サリダ',jp:'出口'},
+  {cat:'観光',q:'場所',es:'La entrada',pron:'ラ・エントラダ',jp:'入口'},
+  {cat:'観光',q:'道具',es:'El mapa',pron:'エル・マパ',jp:'地図'},
+  {cat:'観光',q:'ガイド',es:'El guía turístico',pron:'エル・ギア・トゥリスティコ',jp:'観光ガイド'},
+  {cat:'観光',q:'営業',es:'¿Está abierto?',pron:'エスタ・アビエルト',jp:'開いていますか？'},
+  {cat:'観光',q:'推薦',es:'¿Qué recomienda visitar?',pron:'ケ・レコミエンダ・ビシタール',jp:'どこを観光するのがおすすめですか？'},
+  {cat:'観光',q:'施設',es:'La iglesia',pron:'ラ・イグレシア',jp:'教会'},
+  {cat:'観光',q:'施設',es:'El castillo',pron:'エル・カスティジョ',jp:'城'},
+  {cat:'観光',q:'施設',es:'La plaza',pron:'ラ・プラサ',jp:'広場'},
+  {cat:'観光',q:'感想',es:'¡Fantástico!',pron:'ファンタスティコ',jp:'素晴らしい！'},
+
+  // ホテル
+  {cat:'ホテル',q:'予約',es:'Tengo una reserva',pron:'テンゴ・ウナ・レセルバ',jp:'予約があります'},
+  {cat:'ホテル',q:'チェックイン',es:'Check-in',pron:'チェックイン',jp:'チェックイン'},
+  {cat:'ホテル',q:'チェックアウト',es:'¿A qué hora es el check-out?',pron:'ア・ケ・オラ・エス・エル・チェックアウト',jp:'チェックアウトは何時ですか？'},
+  {cat:'ホテル',q:'部屋',es:'Una habitación individual',pron:'ウナ・アビタシオン・インディビドゥアル',jp:'シングルルーム'},
+  {cat:'ホテル',q:'部屋',es:'Una habitación doble',pron:'ウナ・アビタシオン・ドブレ',jp:'ダブルルーム'},
+  {cat:'ホテル',q:'WiFi',es:'¿Cuál es la contraseña del WiFi?',pron:'クアル・エス・ラ・コントラセーニャ',jp:'WiFiのパスワードは？'},
+  {cat:'ホテル',q:'鍵',es:'La llave',pron:'ラ・ジャベ',jp:'鍵'},
+  {cat:'ホテル',q:'備品',es:'Las toallas',pron:'ラス・トアジャス',jp:'タオル'},
+  {cat:'ホテル',q:'問題',es:'El aire acondicionado no funciona',pron:'エル・アイレ・アコンディシオナード',jp:'エアコンが壊れています'},
+  {cat:'ホテル',q:'サービス',es:'Servicio de habitaciones',pron:'セルビシオ・デ・アビタシオネス',jp:'ルームサービス'},
+  {cat:'ホテル',q:'朝食',es:'¿Está incluido el desayuno?',pron:'エスタ・インクルイード・エル・デサジュノ',jp:'朝食は含まれていますか？'},
+  {cat:'ホテル',q:'場所',es:'¿Dónde está el ascensor?',pron:'ドンデ・エスタ・エル・アセンソール',jp:'エレベーターはどこですか？'},
+
+  // 日常会話
+  {cat:'日常会話',q:'返答',es:'No entiendo',pron:'ノ・エンティエンド',jp:'わかりません'},
+  {cat:'日常会話',q:'返答',es:'No sé',pron:'ノ・セ',jp:'知りません'},
+  {cat:'日常会話',q:'依頼',es:'¿Puede repetir?',pron:'プエデ・レペティール',jp:'もう一度言ってください'},
+  {cat:'日常会話',q:'依頼',es:'Más despacio, por favor',pron:'マス・デスパシオ・ポル・ファボール',jp:'ゆっくり話してください'},
+  {cat:'日常会話',q:'言語',es:'¿Habla inglés?',pron:'アブラ・インクレス',jp:'英語を話せますか？'},
+  {cat:'日常会話',q:'出身',es:'¿De dónde eres?',pron:'デ・ドンデ・エレス',jp:'どこから来ましたか？'},
+  {cat:'日常会話',q:'感想',es:'Me gusta',pron:'メ・グスタ',jp:'好きです'},
+  {cat:'日常会話',q:'感想',es:'No me gusta',pron:'ノ・メ・グスタ',jp:'好きではありません'},
+  {cat:'日常会話',q:'時間',es:'Un momento',pron:'ウン・モメント',jp:'ちょっと待って'},
+  {cat:'日常会話',q:'返答',es:'Claro',pron:'クラロ',jp:'もちろんです'},
+  {cat:'日常会話',q:'返答',es:'Tal vez',pron:'タル・ベス',jp:'たぶん・もしかしたら'},
+  {cat:'日常会話',q:'状態',es:'Estoy bien',pron:'エストイ・ビエン',jp:'元気です'},
+  {cat:'日常会話',q:'状態',es:'Estoy cansado/a',pron:'エストイ・カンサード/ア',jp:'疲れました'},
+  {cat:'日常会話',q:'状態',es:'Tengo hambre',pron:'テンゴ・アンブレ',jp:'お腹が空きました'},
+  {cat:'日常会話',q:'状態',es:'Tengo sed',pron:'テンゴ・セド',jp:'喉が渇きました'},
+  {cat:'日常会話',q:'状態',es:'Tengo sueño',pron:'テンゴ・スエーニョ',jp:'眠いです'},
+  {cat:'日常会話',q:'返答',es:'¡Exacto!',pron:'エクサクト',jp:'そのとおりです！'},
+  {cat:'日常会話',q:'感想',es:'¡Qué interesante!',pron:'ケ・インテレサンテ',jp:'面白いですね！'},
+  {cat:'日常会話',q:'感謝',es:'¡Muy amable!',pron:'ムイ・アマブレ',jp:'ご親切にありがとうございます'},
+  {cat:'日常会話',q:'依頼',es:'¿Me puede ayudar?',pron:'メ・プエデ・アジュダール',jp:'助けてもらえますか？'},
+
+  // 数字・時間
+  {cat:'数字・時間',q:'数字',es:'uno',pron:'ウノ',jp:'1'},
+  {cat:'数字・時間',q:'数字',es:'dos',pron:'ドス',jp:'2'},
+  {cat:'数字・時間',q:'数字',es:'tres',pron:'トレス',jp:'3'},
+  {cat:'数字・時間',q:'数字',es:'cuatro',pron:'クアトロ',jp:'4'},
+  {cat:'数字・時間',q:'数字',es:'cinco',pron:'シンコ',jp:'5'},
+  {cat:'数字・時間',q:'数字',es:'seis',pron:'セイス',jp:'6'},
+  {cat:'数字・時間',q:'数字',es:'siete',pron:'シエテ',jp:'7'},
+  {cat:'数字・時間',q:'数字',es:'ocho',pron:'オチョ',jp:'8'},
+  {cat:'数字・時間',q:'数字',es:'nueve',pron:'ヌエベ',jp:'9'},
+  {cat:'数字・時間',q:'数字',es:'diez',pron:'ディエス',jp:'10'},
+  {cat:'数字・時間',q:'数字',es:'cien',pron:'シエン',jp:'100'},
+  {cat:'数字・時間',q:'数字',es:'mil',pron:'ミル',jp:'1000'},
+  {cat:'数字・時間',q:'時間',es:'¿Qué hora es?',pron:'ケ・オラ・エス',jp:'今何時ですか？'},
+  {cat:'数字・時間',q:'時間',es:'mañana',pron:'マニャナ',jp:'明日・朝'},
+  {cat:'数字・時間',q:'時間',es:'hoy',pron:'オイ',jp:'今日'},
+  {cat:'数字・時間',q:'時間',es:'ayer',pron:'アジェール',jp:'昨日'},
+  {cat:'数字・時間',q:'時間',es:'la mañana',pron:'ラ・マニャナ',jp:'朝'},
+  {cat:'数字・時間',q:'時間',es:'la tarde',pron:'ラ・タルデ',jp:'午後'},
+  {cat:'数字・時間',q:'時間',es:'la noche',pron:'ラ・ノチェ',jp:'夜'},
+  {cat:'数字・時間',q:'数字',es:'veinte',pron:'ベインテ',jp:'20'},
+  {cat:'数字・時間',q:'数字',es:'cincuenta',pron:'シンクエンタ',jp:'50'},
+  {cat:'数字・時間',q:'時間',es:'ahora',pron:'アオラ',jp:'今'},
+
+  // 感情・表現
+  {cat:'感情・表現',q:'感想',es:'¡Increíble!',pron:'インクレイブレ',jp:'信じられない！すごい！'},
+  {cat:'感情・表現',q:'感想',es:'¡Fantástico!',pron:'ファンタスティコ',jp:'素晴らしい！'},
+  {cat:'感情・表現',q:'感想',es:'¡Es impresionante!',pron:'エス・インプレシオナンテ',jp:'圧巻です！'},
+  {cat:'感情・表現',q:'感想',es:'¡Qué bonito!',pron:'ケ・ボニト',jp:'なんて美しい！'},
+  {cat:'感情・表現',q:'好み',es:'Me encanta',pron:'メ・エンカンタ',jp:'大好きです・最高です'},
+  {cat:'感情・表現',q:'好み',es:'Me gusta mucho',pron:'メ・グスタ・ムーチョ',jp:'とても好きです'},
+  {cat:'感情・表現',q:'感情',es:'Estoy feliz',pron:'エストイ・フェリス',jp:'幸せです'},
+  {cat:'感情・表現',q:'感情',es:'Estoy emocionado/a',pron:'エストイ・エモシオナード/ア',jp:'感動しています'},
+  {cat:'感情・表現',q:'感情',es:'¡Qué sorpresa!',pron:'ケ・ソルプレサ',jp:'なんて驚き！'},
+  {cat:'感情・表現',q:'天気',es:'¡Hace mucho calor!',pron:'アセ・ムーチョ・カロール',jp:'とても暑いです！'},
+  {cat:'感情・表現',q:'天気',es:'¡Hace frío!',pron:'アセ・フリオ',jp:'寒いです！'},
+  {cat:'感情・表現',q:'感想',es:'¡Qué rico!',pron:'ケ・リコ',jp:'おいしい！（感嘆）'},
+  {cat:'感情・表現',q:'感想',es:'¡Qué divertido!',pron:'ケ・ディベルティード',jp:'楽しい！'},
+  {cat:'感情・表現',q:'感想',es:'¡Qué lástima!',pron:'ケ・ラスティマ',jp:'残念！'},
+  {cat:'感情・表現',q:'感謝',es:'Me alegra conocerte',pron:'メ・アレグラ・コノセルテ',jp:'会えて嬉しいです'},
+  {cat:'感情・表現',q:'感情',es:'Estoy nervioso/a',pron:'エストイ・ネルビオソ/ア',jp:'緊張しています'},
+
+  // 天気・自然
+  {cat:'天気・自然',q:'天気',es:'¿Qué tiempo hace?',pron:'ケ・ティエンポ・アセ',jp:'天気はどうですか？'},
+  {cat:'天気・自然',q:'天気',es:'Hace sol',pron:'アセ・ソル',jp:'晴れています'},
+  {cat:'天気・自然',q:'天気',es:'Está lloviendo',pron:'エスタ・ジョビエンド',jp:'雨が降っています'},
+  {cat:'天気・自然',q:'天気',es:'Hace viento',pron:'アセ・ビエント',jp:'風が吹いています'},
+  {cat:'天気・自然',q:'天気',es:'Está nublado',pron:'エスタ・ヌブラード',jp:'曇っています'},
+  {cat:'天気・自然',q:'自然',es:'La montaña',pron:'ラ・モンターニャ',jp:'山'},
+  {cat:'天気・自然',q:'自然',es:'El río',pron:'エル・リオ',jp:'川'},
+  {cat:'天気・自然',q:'自然',es:'El lago',pron:'エル・ラゴ',jp:'湖'},
+  {cat:'天気・自然',q:'自然',es:'El mar',pron:'エル・マール',jp:'海'},
+  {cat:'天気・自然',q:'自然',es:'El bosque',pron:'エル・ボスケ',jp:'森'},
+  {cat:'天気・自然',q:'天気',es:'¡Qué calor!',pron:'ケ・カロール',jp:'なんて暑いんだ！'},
+  {cat:'天気・自然',q:'天気',es:'Hace buen tiempo',pron:'アセ・ブエン・ティエンポ',jp:'良い天気です'},
+
+  // 緊急
+  {cat:'緊急',q:'助け',es:'¡Ayúdame!',pron:'アジュダメ',jp:'助けてください！'},
+  {cat:'緊急',q:'助け',es:'¡Socorro!',pron:'ソコロ',jp:'助けて！'},
+  {cat:'緊急',q:'警察',es:'Llame a la policía',pron:'ジャメ・ア・ラ・ポリシア',jp:'警察を呼んでください'},
+  {cat:'緊急',q:'救急',es:'Llame a una ambulancia',pron:'ジャメ・ア・ウナ・アンブランシア',jp:'救急車を呼んでください'},
+  {cat:'緊急',q:'体調',es:'Estoy enfermo/a',pron:'エストイ・エンフェルモ/ア',jp:'体調が悪いです'},
+  {cat:'緊急',q:'怪我',es:'Estoy herido/a',pron:'エストイ・エリード/ア',jp:'ケガをしました'},
+  {cat:'緊急',q:'場所',es:'¿Dónde está el hospital?',pron:'ドンデ・エスタ・エル・オスピタル',jp:'病院はどこですか？'},
+  {cat:'緊急',q:'紛失',es:'He perdido mi bolso',pron:'エ・ペルディード・ミ・ボルソ',jp:'バッグをなくしました'},
+  {cat:'緊急',q:'書類',es:'El pasaporte',pron:'エル・パサポルテ',jp:'パスポート'},
+  {cat:'緊急',q:'場所',es:'La embajada',pron:'ラ・エンバハーダ',jp:'大使館'},
+  {cat:'緊急',q:'状態',es:'Me duele',pron:'メ・ドゥエレ',jp:'痛いです'},
+  {cat:'緊急',q:'紛失',es:'Me han robado',pron:'メ・アン・ロバード',jp:'盗まれました'},
+];
+
+// ===== POP LEVELS =====
+const POP_LEVELS = [
+  {min:0,   labelJp:'初心者',          color:'#aaa'},
+  {min:30,  labelJp:'旅行者',          color:'#4fc3f7'},
+  {min:80,  labelJp:'スペイン語好き',  color:'#81c784'},
+  {min:160, labelJp:'フラメンコの星',  color:'#ff80ab'},
+  {min:300, labelJp:'伝説のガイド',    color:'#f39c12'},
+];
+function getPopLevel(pop){let lv=POP_LEVELS[0];for(const l of POP_LEVELS){if(pop>=l.min)lv=l;}return lv;}
+function getPopProgress(pop){const idx=POP_LEVELS.findIndex(l=>pop<l.min);if(idx<=0)return idx===0?0:100;const prev=POP_LEVELS[idx-1],next=POP_LEVELS[idx];return Math.round(((pop-prev.min)/(next.min-prev.min))*100);}
+
+// ===== SAVE/LOAD =====
+const SAVE_KEY='spain_tour_save_v1';
+function loadState(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');return{totalScore:s.totalScore||0,completedLocations:s.completedLocations||[],popularity:s.popularity||0,currentLocation:null,currentStep:0,sessionScore:0,sessionCorrect:0,sessionTotal:0};}catch(e){return null;}}
+function saveState(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({totalScore:state.totalScore,completedLocations:state.completedLocations,popularity:state.popularity}));}catch(e){}}
+let state=loadState()||{totalScore:0,completedLocations:[],currentLocation:null,currentStep:0,sessionScore:0,sessionCorrect:0,sessionTotal:0,popularity:0};
+
+// ===== POP UI =====
+function updatePopUI(){const pop=state.popularity,lv=getPopLevel(pop),pct=getPopProgress(pop);const badge=document.getElementById('pop-level-badge'),label=document.getElementById('pop-label'),fill=document.getElementById('pop-bar-fill'),banner=document.getElementById('conquer-banner');if(badge){badge.textContent=lv.labelJp;badge.style.color=lv.color;}if(label)label.textContent=`人気度 ${pop}pt`;if(fill)fill.style.width=pct+'%';if(banner)banner.style.display=state.completedLocations.length>=locations.length?'flex':'none';}
+function addPopularity(pts){state.popularity+=pts;updatePopUI();saveState();}
+
+// ===== SCREENS =====
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+
+function showMap(){updateMapUnlock();renderMap();updatePopUI();updateMapSpeech();showScreen('map-screen');}
+
+function updateMapSpeech(){const lv=getPopLevel(state.popularity).min;let speech;if(lv>=300)speech='¡Leyenda！伝説のスペイン語ガイド完成！🏆💃';else if(lv>=160)speech='フラメンコの星！残りも制覇しよう💖';else if(lv>=80)speech='スペイン語好きとして注目されてるよ！¡Vamos!✨';else if(lv>=30)speech='旅行者として成長中！どんどん挑戦しよう💪';else speech='¿A dónde vamos？観光地をクリックしてスペイン語を覚えよう！💃';const el=document.getElementById('map-speech');if(el)el.textContent=speech;}
+
+function updateMapUnlock(){locations.forEach((loc,i)=>{if(i===0){loc.locked=false;return;}if(state.completedLocations.includes(locations[i-1].id))loc.locked=false;});}
+
+function renderMap(){const grid=document.getElementById('locations-grid');grid.innerHTML='';locations.forEach(loc=>{const completed=state.completedLocations.includes(loc.id),locked=loc.locked&&!completed;const card=document.createElement('div');card.className=`location-card ${locked?'locked':''} ${completed?'completed':''}`;card.innerHTML=`<div class="loc-banner"><div class="loc-banner-overlay" style="background:linear-gradient(135deg,${loc.color[0]},${loc.color[1]})"></div><span class="loc-banner-emoji">${loc.emoji}</span>${locked?'<div class="lock-icon">🔒</div>':''}${completed?'<div class="complete-badge">⭐</div>':''}</div><div class="loc-info"><div class="loc-name-es">${loc.name}</div><div class="loc-name-jp">${loc.nameJp}</div><div class="loc-tags">${loc.tags.map(t=>`<span class="loc-tag">${t}</span>`).join('')}</div><div class="loc-progress"><div class="progress-bar"><div class="progress-fill" style="width:${completed?100:0}%"></div></div><span class="loc-status">${completed?'✅ クリア済み':locked?'🔒 未解放':'▶ 挑戦する'}</span></div></div>`;if(!locked)card.onclick=()=>startLesson(loc);grid.appendChild(card);});document.getElementById('total-score').textContent=state.totalScore;}
+
+// ===== LESSON =====
+function startLesson(loc){state.currentLocation=loc;state.currentStep=0;state.sessionScore=0;state.sessionCorrect=0;state.sessionTotal=0;document.getElementById('lesson-loc-name').textContent=loc.name;document.getElementById('lesson-score').textContent=state.totalScore;showScreen('lesson-screen');renderStep();}
+function renderStep(){const loc=state.currentLocation,step=loc.lessons[state.currentStep],body=document.getElementById('lesson-body');body.innerHTML='';if(step.type==='intro')renderIntro(step,body);else if(step.type==='vocab')renderVocab(step,body);else if(step.type==='quiz')renderQuiz(step,body);else if(step.type==='complete'){if(!state.completedLocations.includes(loc.id)){state.completedLocations.push(loc.id);saveState();}showResult();}}
+function nextStep(){state.currentStep++;renderStep();window.scrollTo(0,0);}
+
+function renderIntro(step,body){const d=document.createElement('div');d.className='step-intro';d.innerHTML=`<div class="step-char">${isabelSVG(120,150)}</div><div class="step-bubble">${step.text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<b style="color:var(--gold)">$1</b>')}</div>${step.situation?`<div class="step-situation">📍 ${step.situation}</div>`:''}<button class="btn-next" onclick="nextStep()">次へ →</button>`;body.appendChild(d);}
+
+function renderVocab(step,body){const d=document.createElement('div');d.innerHTML=`<div class="vocab-card"><div class="vocab-es">${step.es}</div><div class="vocab-pron">${step.pron}</div><div class="vocab-jp">${step.jp}</div>${step.example?`<div class="vocab-example">${step.example}</div>`:''}</div><button class="btn-next" onclick="nextStep()">覚えた！次へ →</button>`;body.appendChild(d);}
+
+function renderQuiz(step,body){state.sessionTotal++;const qCard=document.createElement('div');qCard.className='quiz-card';const label=document.createElement('div');label.className='q-step-label';label.textContent=`クイズ ${state.sessionTotal}問目`;const q=document.createElement('div');q.className='q-text';q.innerHTML=`<span style="font-size:18px;font-weight:700;line-height:1.6;display:block;margin-bottom:4px">${step.question}</span><span style="color:rgba(245,230,255,0.5);font-size:13px">👆 正しいスペイン語を選んでね</span>`;const grid=document.createElement('div');grid.className='choices-grid';const feedback=document.createElement('div');feedback.className='feedback-box';const nextBtn=document.createElement('button');nextBtn.className='btn-next';nextBtn.textContent='次へ →';nextBtn.style.display='none';nextBtn.onclick=nextStep;const shuffled=[...step.choices].sort(()=>Math.random()-0.5);shuffled.forEach(choice=>{const btn=document.createElement('button');btn.className='choice-btn';btn.textContent=choice.text;btn.onclick=()=>{grid.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);if(choice.correct){btn.classList.add('correct');feedback.className='feedback-box correct';feedback.innerHTML=`<div class="feedback-title">✅ 正解！</div>${choice.feedback}`;state.sessionScore+=10;state.sessionCorrect++;state.totalScore+=10;addPopularity(2);document.getElementById('lesson-score').textContent=state.totalScore;}else{btn.classList.add('wrong');grid.querySelectorAll('.choice-btn').forEach(b=>{if(shuffled.find(c=>c.text===b.textContent)?.correct)b.classList.add('correct');});feedback.className='feedback-box wrong';feedback.innerHTML=`<div class="feedback-title">❌ 不正解</div>${choice.feedback}`;}nextBtn.style.display='block';};grid.appendChild(btn);});qCard.appendChild(label);qCard.appendChild(q);qCard.appendChild(grid);qCard.appendChild(feedback);qCard.appendChild(nextBtn);body.appendChild(qCard);}
+
+// ===== RESULT =====
+function showResult(){const loc=state.currentLocation,accuracy=state.sessionTotal>0?Math.round((state.sessionCorrect/state.sessionTotal)*100):100;const titles=[{min:90,title:'🏆 ¡Perfecto！完璧！',comment:`${accuracy}%正解！イサベルも一緒に踊りたいくらい嬉しい💃 ${loc.idolComment}`},{min:60,title:'👏 ¡Muy bien！',comment:`${accuracy}%正解！もう少しで完璧だよ✨ ${loc.idolComment}`},{min:0,title:'💪 ¡Sigue adelante！',comment:`${accuracy}%正解。復習してもう一回挑戦してみよう！ ${loc.idolComment}`}];const t=titles.find(t=>accuracy>=t.min);document.getElementById('res-title').textContent=t.title;document.getElementById('res-comment').textContent=t.comment;document.getElementById('res-score').textContent=`+${state.sessionScore}`;document.getElementById('res-correct').textContent=`${state.sessionCorrect}/${state.sessionTotal}`;showScreen('result-screen');}
+
+// ===== DRILL =====
+let drillState={questions:[],idx:0,score:0,streak:0,maxStreak:0,selectedCats:[]};
+function startDrillSelect(){const cats=[...new Set(QB.map(q=>q.cat))].sort();const grid=document.getElementById('category-grid');grid.innerHTML='';drillState.selectedCats=[...cats];cats.forEach(cat=>{const btn=document.createElement('button');btn.className='cat-btn selected';btn.textContent=cat;btn.onclick=()=>{btn.classList.toggle('selected');drillState.selectedCats=[...grid.querySelectorAll('.cat-btn.selected')].map(b=>b.textContent);};grid.appendChild(btn);});document.getElementById('dsel-score').textContent=state.totalScore;showScreen('drill-select-screen');}
+function startDrillMode(){const cats=drillState.selectedCats.length?drillState.selectedCats:[...new Set(QB.map(q=>q.cat))];let pool=QB.filter(q=>cats.includes(q.cat));if(!pool.length)pool=QB;drillState.questions=[...pool].sort(()=>Math.random()-0.5);drillState.idx=0;drillState.score=0;drillState.streak=0;drillState.maxStreak=0;document.getElementById('drill-score').textContent=state.totalScore;showScreen('drill-screen');renderDrillQuestion();}
+
+function renderDrillQuestion(){if(drillState.idx>=drillState.questions.length){drillState.questions=[...drillState.questions].sort(()=>Math.random()-0.5);drillState.idx=0;}const q=drillState.questions[drillState.idx];const body=document.getElementById('drill-body'),sb=document.getElementById('streak-bar');if(drillState.streak>=3){sb.innerHTML=`<span class="streak-chip">🔥 ${drillState.streak}連続正解！</span>`;}else{sb.innerHTML='';}const sameCat=QB.filter(o=>o!==q&&o.cat===q.cat&&o.jp!==q.jp).map(o=>o.jp);const otherCat=QB.filter(o=>o!==q&&o.cat!==q.cat&&o.jp!==q.jp).map(o=>o.jp);const pool=[...sameCat.sort(()=>Math.random()-0.5),...otherCat.sort(()=>Math.random()-0.5)];const seen=new Set([q.jp]);const wrongAnswers=[];for(const w of pool){if(!seen.has(w)){seen.add(w);wrongAnswers.push(w);}if(wrongAnswers.length===3)break;}const options=[q.jp,...wrongAnswers].sort(()=>Math.random()-0.5);const qCard=document.createElement('div');qCard.className='q-card';const feedback=document.createElement('div');feedback.className='feedback-box';const nextBtn=document.createElement('button');nextBtn.className='btn-next';nextBtn.textContent='次の問題 →';nextBtn.style.display='none';nextBtn.onclick=()=>{drillState.idx++;body.innerHTML='';renderDrillQuestion();};const ansGrid=document.createElement('div');ansGrid.className='answer-grid';qCard.innerHTML=`<div style="text-align:center;margin-bottom:4px;font-size:11px;color:var(--text-dim)">${q.cat} — このスペイン語の意味は？</div><span class="q-spanish">${q.es}</span><span class="q-pron-hint">${q.pron}</span>`;options.forEach(opt=>{const btn=document.createElement('button');btn.className='ans-btn';btn.textContent=opt;btn.onclick=()=>{ansGrid.querySelectorAll('.ans-btn').forEach(b=>b.disabled=true);if(opt===q.jp){btn.classList.add('correct');drillState.streak++;drillState.maxStreak=Math.max(drillState.maxStreak,drillState.streak);const pts=drillState.streak>=3?15:10;drillState.score+=pts;state.totalScore+=pts;addPopularity(drillState.streak>=3?3:1);document.getElementById('drill-score').textContent=state.totalScore;const streakMsg=drillState.streak>=5?`🔥${drillState.streak}連続！+${pts}pt`:drillState.streak>=3?`🔥 コンボ！+${pts}pt`:`+${pts}pt`;feedback.className='feedback-box correct';feedback.innerHTML=`<div class="feedback-title">✅ 正解！${streakMsg}</div><strong>${q.es}</strong>（${q.pron}）＝「${q.jp}」`;}else{btn.classList.add('wrong');ansGrid.querySelectorAll('.ans-btn').forEach(b=>{if(b.textContent===q.jp)b.classList.add('correct');});drillState.streak=0;feedback.className='feedback-box wrong';feedback.innerHTML=`<div class="feedback-title">❌ 不正解</div>正解は「${q.jp}」＝<strong>${q.es}</strong>（${q.pron}）`;}nextBtn.style.display='block';};ansGrid.appendChild(btn);});qCard.appendChild(ansGrid);qCard.appendChild(feedback);qCard.appendChild(nextBtn);body.innerHTML='';body.appendChild(qCard);}
+
+// ===== INIT =====
+updateMapUnlock();
+initAvatars();
+</script>
+</body>
+</html>
